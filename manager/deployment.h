@@ -1,0 +1,23 @@
+#pragma once
+#include <QtWidgets>
+namespace Deploy {
+inline bool valid(const QString &s){return QRegularExpression("\\A[a-z_][a-z0-9_-]{0,31}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?\\z").match(s).hasMatch();}
+inline void open(QWidget *parent){
+ QDialog d(parent);d.setWindowTitle("服务器部署");d.resize(650,480);QVBoxLayout layout(&d);
+ layout.addWidget(new QLabel("目标：已配置好的 Linux 服务器 ~/fandian。SSH 权限独立于店长账号。"));
+ QSettings settings("FanDian","Deploy");QFormLayout form;layout.addLayout(&form);QLineEdit host(settings.value("target").toString());host.setPlaceholderText("deploy@your-host");form.addRow("SSH 用户@主机",&host);
+ auto choose=[&](QString title,QString initial){auto row=new QWidget;auto line=new QHBoxLayout(row);line->setContentsMargins(0,0,0,0);auto path=new QLineEdit(initial);auto pick=new QPushButton("选择…");line->addWidget(path);line->addWidget(pick);form.addRow(title,row);QObject::connect(pick,&QPushButton::clicked,&d,[&,title,path]{auto f=QFileDialog::getOpenFileName(&d,title);if(!f.isEmpty())path->setText(f);});return path;};
+ auto hosts=choose("已核验的 known_hosts",settings.value("hosts",QCoreApplication::applicationDirPath()+"/fandian-cloud.known_hosts").toString());auto key=choose("SSH 私钥（可留空用代理）",settings.value("key").toString());
+ QPlainTextEdit log;log.setReadOnly(true);log.setMaximumBlockCount(300);layout.addWidget(&log);QHBoxLayout actions;layout.addLayout(&actions);QPushButton check("检查配置与服务"),apply("部署 API 和管理后台"),close("关闭");actions.addWidget(&check);actions.addWidget(&apply);actions.addStretch();actions.addWidget(&close);apply.setEnabled(false);check.setDefault(true);
+ QProcess proc;proc.setProcessChannelMode(QProcess::MergedChannels);bool running=false,write=false,checked=false;auto invalidate=[&]{checked=false;apply.setEnabled(false);};for(auto f:{&host,hosts,key})QObject::connect(f,&QLineEdit::textChanged,&d,[&]{invalidate();});
+ auto lock=[&](bool on){running=on;check.setEnabled(!on);apply.setEnabled(!on&&checked);close.setEnabled(!on);host.setEnabled(!on);hosts->parentWidget()->setEnabled(!on);key->parentWidget()->setEnabled(!on);};
+ auto start=[&](bool mutate){if(running||(mutate&&!checked))return;auto target=host.text().trimmed();if(!valid(target)||!QFileInfo(hosts->text()).isFile()||(!key->text().isEmpty()&&!QFileInfo(key->text()).isFile())){log.setPlainText("请填写有效的用户@主机，并选择已验证的主机公钥文件及可用的私钥。");return;}
+ if(mutate&&QMessageBox::question(&d,"确认部署",QString("将重建 %1 上已有源码的 API 和后台。服务可能短暂中断；不上传源码，不迁移数据库，不发布 APK。继续？").arg(target),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes)return;
+ QFile script(":/operate.sh");if(!script.open(QIODevice::ReadOnly)){log.setPlainText("缺少部署资源");return;}QString ssh=QDir(qEnvironmentVariable("SystemRoot")).filePath("System32/OpenSSH/ssh.exe");if(!QFileInfo::exists(ssh)){log.setPlainText("请先安装 Windows OpenSSH 客户端。");return;}
+ QString hp=QFileInfo(hosts->text()).absoluteFilePath();if(hp.contains('"')||hp.contains('%')||hp.contains('\n')){log.setPlainText("请选择不含特殊字符的 known_hosts 路径。");return;}
+ QStringList args={"-F","NUL","-T","-o","BatchMode=yes","-o","ConnectTimeout=8","-o","ServerAliveInterval=15","-o","ServerAliveCountMax=3","-o","StrictHostKeyChecking=yes","-o","GlobalKnownHostsFile=NUL","-o","UserKnownHostsFile=\""+hp+"\""};if(!key->text().isEmpty())args<<"-o"<<"IdentitiesOnly=yes"<<"-i"<<key->text();args<<target<< (mutate?"sh -s -- apply":"sh -s -- check");
+ settings.setValue("target",target);settings.setValue("hosts",hp);settings.setValue("key",key->text());write=mutate;invalidate();lock(true);log.setPlainText(mutate?"正在部署…":"正在检查…");proc.start(ssh,args);proc.write(script.readAll().replace("\r\n","\n"));proc.closeWriteChannel();};
+ QObject::connect(&proc,&QProcess::readyRead,&d,[&]{log.moveCursor(QTextCursor::End);log.insertPlainText(QString::fromUtf8(proc.readAll()));});QObject::connect(&proc,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),&d,[&](int n,QProcess::ExitStatus st){bool ok=n==0&&st==QProcess::NormalExit;checked=ok;lock(false);log.appendPlainText(ok?(write?"部署完成，健康检查通过。":"检查通过，可部署当前服务器上的代码。"):(write?"部署未确认，请先检查服务状态。":"检查未通过：核对 SSH、公钥、权限及 Compose 配置。"));});QObject::connect(&proc,&QProcess::errorOccurred,&d,[&](QProcess::ProcessError e){if(e==QProcess::FailedToStart){lock(false);log.appendPlainText(proc.errorString());}});
+ QObject::connect(&check,&QPushButton::clicked,&d,[&]{start(false);});QObject::connect(&apply,&QPushButton::clicked,&d,[&]{start(true);});QObject::connect(&close,&QPushButton::clicked,&d,&QDialog::reject);d.exec();if(running){proc.kill();proc.waitForFinished(1000);QMessageBox::information(parent,"已断开 SSH","远端操作可能仍在执行。请重新检查状态，不要重复部署。");}
+}
+}

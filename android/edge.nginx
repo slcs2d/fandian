@@ -1,0 +1,80 @@
+limit_req_zone $binary_remote_addr zone=fdauth:1m rate=12r/m;
+limit_req_zone $binary_remote_addr zone=fdmobile:1m rate=2r/s;
+server {
+    listen 443 ssl;
+    server_name store.example.invalid;
+    ssl_certificate /etc/fandian-mobile/server.crt;
+    ssl_certificate_key /etc/fandian-mobile/server.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 8k;
+    limit_req zone=fdmobile burst=12 nodelay;
+    limit_req_status 429;
+    location ~ "^/mobile/photos/(u[0-9a-f]{19})\.jpg$" {
+        limit_except GET { deny all; }
+        limit_req zone=fdmobile burst=64 nodelay;
+        alias /srv/fandian-photos/$1.jpg;
+        default_type image/jpeg;
+        add_header X-Content-Type-Options nosniff;
+        expires 30d;
+    }
+    location = /mobile/spotlight {
+        limit_except GET { deny all; }
+        proxy_pass http://127.0.0.1:8080/api/spotlight;
+    }
+    location = /mobile/release {
+        limit_except GET { deny all; }
+        proxy_set_header Host 127.0.0.1:18768;
+        proxy_read_timeout 40s;
+        proxy_pass http://127.0.0.1:18768/mobile/release;
+    }
+    location ~ "^/mobile/releases/([1-9][0-9]{0,8})\.apk$" {
+        limit_except GET { deny all; }
+        auth_basic "FanDian private preview";
+        auth_basic_user_file /etc/nginx/fandian-mobile.users;
+        alias /srv/fandian-releases/$1.apk;
+        default_type application/vnd.android.package-archive;
+    }
+    # Only these account endpoints are exposed, never the generic staff API.
+    location ~ ^/mobile/v2/(challenge|register|login|logout)$ {
+        limit_req zone=fdauth burst=8 nodelay;
+        rewrite ^/mobile/v2/(.*)$ /api/mobile/$1 break;
+        proxy_pass http://127.0.0.1:8080;
+    }
+    location ~ ^/mobile/v2/merchant/(photo|create|image)$ {
+        limit_except POST { deny all; }
+        client_max_body_size 512k;
+        proxy_set_header Host 127.0.0.1:18768;
+        proxy_pass http://127.0.0.1:18768;
+    }
+    location = /mobile/v2/avatar {
+        client_max_body_size 15k;
+        limit_except POST { deny all; }
+        proxy_pass http://127.0.0.1:8080/api/mobile/avatar;
+    }
+    location ~ ^/mobile/v2/(menu|catalog)$ {
+        rewrite ^/mobile/v2/(.*)$ /api/mobile/$1 break;
+        proxy_pass http://127.0.0.1:8080;
+    }
+    location ~ "^/mobile/v2/release/([1-9][0-9]{0,8})\.apk$" {
+        limit_except GET { deny all; }
+        alias /srv/fandian-releases/$1.apk;
+        default_type application/vnd.android.package-archive;
+    }
+    location = /mobile/menu {
+        limit_except GET { deny all; }
+        auth_basic "FanDian private preview";
+        auth_basic_user_file /etc/nginx/fandian-mobile.users;
+        proxy_set_header Authorization "";
+        proxy_pass http://127.0.0.1:8080/api/menu;
+    }
+    location = /mobile/catalog {
+        if ($http_origin != "") { return 403; }
+        if ($http_x_fandian_mobile != "1") { return 403; }
+        limit_except GET POST { deny all; }
+        proxy_set_header Host 127.0.0.1:18768;
+        proxy_set_header Origin http://127.0.0.1:18768;
+        proxy_pass http://127.0.0.1:18768/catalog;
+    }
+    location / { return 404; }
+}
+

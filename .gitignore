@@ -1,0 +1,64 @@
+# Local config, credentials, generated files and customer uploads
+.env*
+!.env.example
+keys/
+*.pem
+*.p12
+*.jks
+*.keystore
+*.key
+*.crt
+*.known_hosts
+known_hosts*
+.ssh/
+project.private.config.json
+uploads/
+releases/
+backups/
+*.log
+*.sql.gz
+build*/
+.qmake.stash
+Makefile*
+*.o
+*.obj
+*.apk
+*.exe
+*.dll
+*.zip
+*.tgz
+*.lnk
+__pycache__/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# --- additions before publishing ---
+# JS / Python tooling
+node_modules/
+package-lock.json
+.venv/
+venv/
+
+# WeChat Pay merchant material (never commit)
+*.p8
+apiclient_key.pem
+apiclient_cert.pem
+cert/
+*.cer
+*.der
+
+# C/C++ build leftovers (in-source cmake / qmake)
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+*.user
+*.user.*
+*.autosave
+*.iml
+*.swp
+
+# extra logs / dumps
+*.dump
+*.bak

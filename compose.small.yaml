@@ -1,0 +1,11 @@
+services:
+  db:
+    command: ["--innodb-buffer-pool-size=128M", "--max-connections=40", "--performance-schema=OFF"]
+  api:
+    build:
+      dockerfile: Dockerfile.lean
+      args:
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-deb.debian.org}
+  admin:
+    environment:
+      ADMIN_SSH_TUNNEL: "1"

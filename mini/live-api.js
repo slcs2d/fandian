@@ -1,0 +1,5 @@
+const cfg=require('./config'); let loginPromise;
+function raw(path,data,method,token){return new Promise((resolve,reject)=>wx.request({url:cfg.origin+'/api/'+path,method,data,timeout:12000,header:token?{Authorization:'Bearer '+token}:{},success:r=>{if(r.statusCode>=200&&r.statusCode<300&&typeof r.data==='object')resolve(r.data);else reject(Object.assign(new Error(r.data&&r.data.error||'请求失败，请稍后重试'),{status:r.statusCode}))},fail:()=>reject(new Error('连接失败，请检查网络后重试'))}))}
+function login(){if(!loginPromise)loginPromise=new Promise((ok,no)=>wx.login({success:r=>r.code?ok(r.code):no(new Error('无法获取登录码')),fail:()=>no(new Error('微信登录失败'))})).then(code=>raw('login',{code},'POST')).then(r=>{wx.setStorageSync('session:'+cfg.origin,r.token);return r.token}).finally(()=>{loginPromise=null});return loginPromise}
+async function api(path,data={},method='GET',auth=true){if(!auth)return raw(path,data,method);const t=wx.getStorageSync('session:'+cfg.origin)||await login();try{return await raw(path,data,method,t)}catch(e){if(e.status!==401)throw e;return raw(path,data,method,await login())}}
+module.exports={api,login,preview:false};

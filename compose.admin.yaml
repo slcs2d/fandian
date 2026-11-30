@@ -1,0 +1,19 @@
+services:
+  admin:
+    build: ./admin
+    environment:
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:?set HTTPS admin origin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set independent strong admin password}
+      FANDIAN_API: http://api:8080
+      STAFF_TOKEN: ${STAFF_TOKEN:?required}
+    volumes:
+      - /srv/fandian-photos:/photos:rw
+      - /srv/fandian-releases:/releases:ro
+    ports:
+      - "127.0.0.1:18768:18768"
+    depends_on:
+      - api
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true

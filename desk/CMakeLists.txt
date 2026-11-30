@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.21)
+project(FanDianDesk LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_AUTOMOC ON)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Network)
+qt_add_executable(FanDianDesk main.cpp)
+qt_add_resources(FanDianDesk "ui" PREFIX "/" FILES Main.qml)
+target_link_libraries(FanDianDesk PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network)

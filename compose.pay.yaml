@@ -1,0 +1,25 @@
+# Merge with compose.yaml only when credentials are provisioned.
+services:
+  api:
+    environment:
+      PAY_ENABLED: "1"
+  pay:
+    build: ./pay
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_NAME: fandian
+      DB_USER: fandian
+      DB_PASSWORD: ${DB_PASSWORD:?required}
+      WX_APPID: ${WX_APPID:?required}
+      WX_MCH_ID: ${WX_MCH_ID:?required}
+      WX_MCH_SERIAL: ${WX_MCH_SERIAL:?required}
+      WX_PUBLIC_KEY_ID: ${WX_PUBLIC_KEY_ID:?required}
+      WX_API_V3_KEY: ${WX_API_V3_KEY:?required}
+      WX_NOTIFY_URL: ${WX_NOTIFY_URL:?required}
+    volumes:
+      - ./keys:/keys:ro
+    ports:
+      - "127.0.0.1:8081:8081"
+    restart: unless-stopped

@@ -1,0 +1,65 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: Node tests + deployment contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Unit tests
+        run: node --test tests/client.test.cjs tests/shared-menu.test.cjs
+
+      # The template ships with placeholder AppID / domain / contact.
+      # release-check must REJECT it; if it ever passes, someone committed real values.
+      - name: Template config must be rejected
+        run: |
+          if node tests/release-check.cjs; then
+            echo "::error::release-check passed on template config - real AppID/domain/contact may have leaked into the repo"
+            exit 1
+          fi
+
+      - name: Shell syntax + deploy contract
+        run: |
+          sh -n manager/operate.sh
+          bash tests/deploy-smoke.sh
+
+  go:
+    name: Go payment service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pay
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: pay/go.mod
+          cache-dependency-path: pay/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::these files are not gofmt'd:"
+            echo "$unformatted"
+            exit 1
+          fi

@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS mobile_accounts (
+ name VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ salt CHAR(64) CHARACTER SET ascii NOT NULL, verifier CHAR(64) CHARACTER SET ascii NOT NULL,
+ role ENUM('customer','manager') NOT NULL DEFAULT 'customer', failures INT UNSIGNED NOT NULL DEFAULT 0,
+ locked_until DATETIME NULL
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS mobile_sessions (
+ digest CHAR(64) CHARACTER SET ascii PRIMARY KEY, name VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ expires DATETIME NOT NULL, INDEX(expires), FOREIGN KEY(name) REFERENCES mobile_accounts(name) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS mobile_challenges (
+ id CHAR(64) CHARACTER SET ascii PRIMARY KEY, answer VARCHAR(3) CHARACTER SET ascii NOT NULL, expires DATETIME NOT NULL, INDEX(expires)
+) ENGINE=InnoDB;

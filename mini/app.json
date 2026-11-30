@@ -1,0 +1,12 @@
+{
+  "pages": [
+    "pages/store/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "饭点",
+    "navigationBarBackgroundColor": "#f7f5ef",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f7f5ef"
+  },
+  "style": "v2"
+}

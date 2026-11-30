@@ -1,0 +1,1 @@
+{"miniprogramRoot":"./","compileType":"miniprogram","appid":"touristappid","projectname":"FanDian","setting":{"urlCheck":true,"es6":true,"minified":true},"packOptions":{"ignore":[{"type":"file","value":"project.private.config.json"}]}}
