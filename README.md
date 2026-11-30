@@ -1,5 +1,9 @@
 # 饭点 FanDian
 
+[![Checks](https://github.com/slcs2d/fandian/actions/workflows/checks.yml/badge.svg)](https://github.com/slcs2d/fandian/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3da639.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20WeChat-informational)](README.md)
+
 一个面向单门店的点餐与菜单管理项目。同一份 MySQL 菜单供 Windows 店长工作台、安卓 App 和微信小程序使用。店长修改价格、规格、配图或上下架后，在线顾客端会在刷新后看到变化；保存的历史餐单不会跟着改价。
 
 ![饭点店长端图标](manager/manager-icon.svg)
